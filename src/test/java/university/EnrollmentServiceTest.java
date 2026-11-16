@@ -1,6 +1,8 @@
 package university;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.Test;
+import university.metrics.AppMetrics;
 import university.model.Course;
 import university.model.Enrollment;
 import university.model.Student;
@@ -8,23 +10,25 @@ import university.repository.CourseRepository;
 import university.repository.InMemoryCourseRepository;
 import university.service.EnrollmentService;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class EnrollmentServiceTest {
+
+    private EnrollmentService createService(CourseRepository repository) {
+        return new EnrollmentService(repository, new AppMetrics(new SimpleMeterRegistry()));
+    }
 
     @Test
     public void testSuccessfulEnrollment() {
         CourseRepository repository = new InMemoryCourseRepository();
-        EnrollmentService service = new EnrollmentService(repository);
+        EnrollmentService service = createService(repository);
         Student student = new Student(1, "Ivan");
         repository.save(new Course(1, "Algebra"));
 
         Enrollment enrollment = service.enroll(student, 1);
-        // WARN
-        // service.enroll(student, 1); 
-
-        // ERROR
-        // service.enroll(null, 1);
 
         assertNotNull(enrollment);
         assertEquals(1, enrollment.getStudentId());
@@ -34,7 +38,7 @@ public class EnrollmentServiceTest {
 
     @Test
     public void testCourseNotFound() {
-        EnrollmentService service = new EnrollmentService(new InMemoryCourseRepository());
+        EnrollmentService service = createService(new InMemoryCourseRepository());
         Student student = new Student(1, "Ivan");
 
         try {
@@ -48,7 +52,7 @@ public class EnrollmentServiceTest {
 
     @Test
     public void testNullStudentForbidden() {
-        EnrollmentService service = new EnrollmentService(new InMemoryCourseRepository());
+        EnrollmentService service = createService(new InMemoryCourseRepository());
 
         try {
             service.enroll(null, 1);
@@ -62,7 +66,7 @@ public class EnrollmentServiceTest {
     @Test
     public void testDuplicateEnrollmentForbidden() {
         CourseRepository repository = new InMemoryCourseRepository();
-        EnrollmentService service = new EnrollmentService(repository);
+        EnrollmentService service = createService(repository);
         Student student = new Student(1, "Ivan");
         repository.save(new Course(1, "Algebra"));
 
